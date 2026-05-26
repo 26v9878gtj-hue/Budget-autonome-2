@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget Autonome">
+<meta name="theme-color" content="#2d2a24">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Budget Autonome</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Inconsolata:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f2eb;--bg2:#ede9df;--surface:#fff;--surface2:#f9f7f2;
+  --border:#ddd8cc;--border2:#c8c2b4;--text:#1a1814;--muted:#8a8278;--ink:#2d2a24;
+  --green:#1a6b3c;--green-light:#e8f5ee;--red:#b83232;--red-light:#fdeaea;
+  --amber:#c47d00;--amber-light:#fff4e0;--blue:#1e4fa0;--blue-light:#e8eef8;
+  --teal:#1a7a6e;--teal-light:#e6f5f3;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inconsolata',monospace;min-height:100vh;padding:20px 16px 60px;}
+h1,h2,h3,button,th,.label{font-family:'Bricolage Grotesque',sans-serif;}
+
+/* NAV TABS */
+.tabs{display:flex;gap:0;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:20px;background:var(--surface);}
+.tab{flex:1;background:none;border:none;padding:10px 6px;font-family:'Bricolage Grotesque',sans-serif;font-size:.78rem;font-weight:700;color:var(--muted);cursor:pointer;transition:all .15s;border-right:2px solid var(--ink);letter-spacing:.3px;}
+.tab:last-child{border-right:none;}
+.tab.active{background:var(--ink);color:var(--bg);}
+.tab:hover:not(.active){background:var(--bg2);color:var(--ink);}
+.page{display:none;}.page.active{display:block;}
+
+/* HEADER */
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid var(--ink);flex-wrap:wrap;gap:10px;}
+.brand h1{font-size:1.8rem;font-weight:800;letter-spacing:-1.5px;color:var(--ink);line-height:1;}
+.brand h1 em{font-style:normal;color:var(--green);}
+.brand p{color:var(--muted);font-size:.72rem;margin-top:3px;}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.month-nav{display:flex;align-items:center;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--surface);}
+.month-nav button{background:none;border:none;color:var(--ink);cursor:pointer;font-size:.8rem;padding:5px 10px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;transition:background .15s;}
+.month-nav button:hover{background:var(--ink);color:var(--bg);}
+.month-nav span{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.82rem;min-width:130px;text-align:center;border-left:2px solid var(--ink);border-right:2px solid var(--ink);padding:5px 0;}
+.reset-btn{background:none;border:1px solid var(--border2);color:var(--muted);border-radius:4px;padding:3px 10px;font-family:'Bricolage Grotesque',sans-serif;font-size:.65rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.reset-btn:hover{color:var(--red);border-color:var(--red);}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+.cards-4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+@media(min-width:600px){.cards{grid-template-columns:repeat(4,1fr);}.cards-4{grid-template-columns:repeat(4,1fr);}}
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:12px 14px;position:relative;overflow:hidden;}
+.card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.card.c-rev::after{background:var(--green);}
+.card.c-dep::after{background:var(--red);}
+.card.c-tax::after{background:var(--amber);}
+.card.c-sav::after{background:var(--teal);}
+.card.c-net::after{background:var(--blue);}
+.card.c-week::after{background:var(--green);}
+.c-label{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;}
+.c-val{font-size:1.25rem;font-weight:500;font-family:'Inconsolata',monospace;}
+.card.c-rev .c-val{color:var(--green);}
+.card.c-dep .c-val{color:var(--red);}
+.card.c-tax .c-val{color:var(--amber);}
+.card.c-sav .c-val{color:var(--teal);}
+.card.c-net .c-val{color:var(--blue);}
+.card.c-week .c-val{color:var(--green);}
+.c-sub{font-size:.65rem;color:var(--muted);margin-top:3px;}
+
+/* SECTION PANEL */
+.panel{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;}
+.panel-header{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1.5px solid var(--border);background:var(--surface2);}
+.panel-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-family:'Bricolage Grotesque',sans-serif;}
+.panel-title.t-green{color:var(--green);}
+.panel-title.t-red{color:var(--red);}
+.panel-title.t-amber{color:var(--amber);}
+.panel-title.t-teal{color:var(--teal);}
+.panel-total{font-family:'Inconsolata',monospace;font-size:.88rem;font-weight:600;}
+
+/* PAIEMENTS HEBDO */
+.add-payment-form{padding:12px 14px;border-bottom:1.5px solid var(--border);background:var(--green-light);}
+.form-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;}
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:.62rem;color:var(--green);text-transform:uppercase;letter-spacing:1px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;}
+input.form-input{background:var(--surface);border:1.5px solid #a8d5bc;border-radius:5px;color:var(--text);font-family:'Inconsolata',monospace;font-size:.9rem;padding:7px 10px;outline:none;transition:border-color .15s;width:100%;}
+input.form-input:focus{border-color:var(--green);}
+.add-pay-btn{background:var(--green);border:none;color:#fff;border-radius:5px;padding:8px 14px;font-family:'Bricolage Grotesque',sans-serif;font-size:.78rem;font-weight:700;cursor:pointer;transition:background .15s;white-space:nowrap;}
+.add-pay-btn:hover{background:#145a32;}
+
+.payment-list{max-height:320px;overflow-y:auto;}
+.payment-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--bg2);}
+.payment-row:hover{background:var(--surface2);}
+.payment-row:last-child{border-bottom:none;}
+.pay-week-badge{background:var(--green-light);color:var(--green);font-family:'Bricolage Grotesque',sans-serif;font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap;}
+.pay-date{font-size:.72rem;color:var(--muted);flex:1;}
+.pay-source{font-size:.78rem;color:var(--text);flex:2;}
+.pay-amount{font-family:'Inconsolata',monospace;font-size:.9rem;color:var(--green);font-weight:600;white-space:nowrap;}
+.pay-del{background:none;border:none;color:var(--border2);cursor:pointer;font-size:.75rem;padding:2px 5px;transition:color .15s;}
+.pay-del:hover{color:var(--red);}
+
+.week-group-header{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;background:var(--bg2);border-bottom:1px solid var(--border);}
+.wgh-label{font-family:'Bricolage Grotesque',sans-serif;font-size:.72rem;font-weight:700;color:var(--muted);}
+.wgh-total{font-family:'Inconsolata',monospace;font-size:.78rem;color:var(--green);}
+
+/* BUDGET ROWS */
+.budget-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;padding:7px 14px;border-bottom:1px solid var(--bg2);transition:background .1s;}
+.budget-row:hover{background:var(--surface2);}
+.budget-row:last-child{border-bottom:none;}
+.row-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.row-name-wrap{display:flex;align-items:center;gap:7px;}
+input.name-input{background:transparent;border:none;color:var(--text);font-family:'Inconsolata',monospace;font-size:.78rem;width:100%;padding:0;outline:none;}
+input.name-input:focus{border-bottom:1px dashed var(--border2);}
+input.amt-input{background:var(--surface2);border:1.5px solid var(--border);border-radius:4px;color:var(--text);font-family:'Inconsolata',monospace;font-size:.78rem;width:80px;padding:3px 7px;text-align:right;outline:none;transition:border-color .15s;}
+input.amt-input:focus{border-color:var(--green);background:var(--surface);}
+.del-btn{background:none;border:none;color:var(--border2);cursor:pointer;font-size:.75rem;padding:2px 4px;transition:color .15s;}
+.del-btn:hover{color:var(--red);}
+.add-btn{display:flex;align-items:center;gap:6px;width:100%;background:none;border:none;border-top:1.5px dashed var(--border);color:var(--muted);cursor:pointer;font-size:.72rem;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;padding:8px 14px;transition:color .15s;}
+.add-btn:hover{color:var(--green);}
+
+/* SAVINGS TYPE TAG */
+.subcat-tag{font-size:.58rem;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;padding:1px 6px;border-radius:20px;border:1.5px solid;cursor:pointer;transition:all .15s;text-transform:uppercase;}
+.t-epargne{border-color:var(--teal);color:var(--teal);}
+.t-epargne.sel{background:var(--teal);color:#fff;}
+.t-invest{border-color:var(--blue);color:var(--blue);}
+.t-invest.sel{background:var(--blue);color:#fff;}
+.t-retraite{border-color:#7b5ea7;color:#7b5ea7;}
+.t-retraite.sel{background:#7b5ea7;color:#fff;}
+
+/* WATERFALL */
+.waterfall{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px;}
+.wf-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;margin-bottom:8px;}
+.wf-bar{display:flex;height:14px;border-radius:3px;overflow:hidden;gap:2px;}
+.wf-seg{height:100%;transition:width .4s;border-radius:2px;}
+.wf-legend{display:flex;gap:12px;margin-top:7px;flex-wrap:wrap;}
+.wf-li{display:flex;align-items:center;gap:4px;font-size:.67rem;color:var(--muted);}
+.wf-dot{width:7px;height:7px;border-radius:2px;}
+
+/* TAX RATE */
+.tax-row{background:var(--amber-light);border:1.5px solid #e8c56a;border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+.tax-row label{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.78rem;color:var(--amber);}
+.slider-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;background:#e8c56a;border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--amber);cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+.rate-val{font-family:'Inconsolata',monospace;font-size:1.1rem;font-weight:600;color:var(--amber);min-width:44px;text-align:center;}
+.rate-presets{display:flex;gap:5px;flex-wrap:wrap;}
+.rp-btn{background:var(--surface);border:1.5px solid #e8c56a;color:var(--amber);border-radius:4px;padding:3px 9px;font-family:'Bricolage Grotesque',sans-serif;font-size:.7rem;font-weight:700;cursor:pointer;transition:all .15s;}
+.rp-btn:hover,.rp-btn.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+.tax-info-text{font-size:.7rem;color:var(--amber);opacity:.8;width:100%;}
+
+/* ACOMPTE MODE */
+.mode-panel{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;margin-bottom:14px;overflow:hidden;}
+.mode-header{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1.5px solid var(--border);background:var(--surface2);}
+.mode-header h3{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--amber);font-family:'Bricolage Grotesque',sans-serif;}
+.mode-body{display:grid;grid-template-columns:auto 1fr 1fr;gap:0;}
+@media(max-width:600px){.mode-body{grid-template-columns:1fr;}}
+.mode-col{padding:14px;}
+.mode-col+.mode-col{border-left:1px solid var(--border);}
+@media(max-width:600px){.mode-col+.mode-col{border-left:none;border-top:1px solid var(--border);}}
+.mc-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;margin-bottom:8px;}
+.mode-btns{display:flex;flex-direction:column;gap:6px;}
+.mode-btn{background:var(--surface2);border:1.5px solid var(--border2);color:var(--muted);border-radius:6px;padding:7px 12px;font-family:'Bricolage Grotesque',sans-serif;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .15s;text-align:left;}
+.mode-btn:hover{border-color:var(--amber);color:var(--amber);}
+.mode-btn.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+.prev-wrap{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.prev-wrap span{font-size:.72rem;color:var(--muted);font-family:'Bricolage Grotesque',sans-serif;}
+input.big-inp{background:var(--surface2);border:1.5px solid var(--border2);border-radius:5px;color:var(--text);font-family:'Inconsolata',monospace;font-size:1rem;width:130px;padding:6px 10px;text-align:right;outline:none;transition:border-color .15s;}
+input.big-inp:focus{border-color:var(--amber);background:var(--surface);}
+.calc-res{font-family:'Inconsolata',monospace;font-size:.95rem;color:var(--amber);font-weight:600;margin-top:4px;}
+.calc-sub{font-size:.66rem;color:var(--muted);margin-top:2px;}
+.mode-desc{font-size:.68rem;color:var(--muted);line-height:1.45;margin-top:8px;}
+
+/* FISCAL */
+.fiscal-grid{display:grid;grid-template-columns:1fr 1fr;}
+.fiscal-cell{padding:11px 14px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);}
+.fiscal-cell:nth-child(2n){border-right:none;}
+.fiscal-cell:nth-last-child(-n+2){border-bottom:none;}
+.fc-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;margin-bottom:3px;}
+.fc-val{font-family:'Inconsolata',monospace;font-size:.95rem;color:var(--amber);}
+.fc-sub{font-size:.64rem;color:var(--muted);margin-top:1px;}
+
+/* ACOMPTES */
+.ac-row{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--bg2);}
+.ac-row:last-child{border-bottom:none;}
+.ac-info{flex:1;}
+.ac-name{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.8rem;}
+.ac-date{font-size:.66rem;color:var(--muted);margin-top:1px;}
+input.ac-inp{background:var(--amber-light);border:1.5px solid #e8c56a;border-radius:4px;color:var(--amber);font-family:'Inconsolata',monospace;font-size:.85rem;width:90px;padding:3px 7px;text-align:right;outline:none;font-weight:600;}
+input.ac-inp:disabled{background:transparent;border-color:transparent;color:var(--amber);}
+input.ac-inp:focus{border-color:var(--amber);}
+.ac-lock{font-size:.72rem;cursor:pointer;color:var(--border2);padding:2px;transition:color .15s;}
+.ac-lock:hover,.ac-lock.locked{color:var(--amber);}
+.sb{font-size:.6rem;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:20px;white-space:nowrap;}
+.sb-paid{background:var(--green-light);color:var(--green);}
+.sb-due{background:var(--red-light);color:var(--red);}
+.sb-soon{background:var(--amber-light);color:var(--amber);}
+.sb-fut{background:var(--bg2);color:var(--muted);}
+.mark-btn{background:none;border:1.5px solid var(--border2);border-radius:4px;color:var(--muted);cursor:pointer;font-size:.68rem;padding:2px 8px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;transition:all .15s;white-space:nowrap;}
+.mark-btn:hover{border-color:var(--green);color:var(--green);}
+.mark-btn.marked{background:var(--green-light);border-color:var(--green);color:var(--green);}
+.ac-total{display:flex;justify-content:space-between;padding:9px 14px;border-top:2px solid var(--border);background:var(--surface2);}
+.ac-total-lbl{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:.72rem;color:var(--muted);text-transform:uppercase;}
+.ac-total-val{font-family:'Inconsolata',monospace;font-size:1rem;color:var(--amber);font-weight:600;}
+
+/* SOLDE FINAL */
+.solde-bar{background:var(--ink);border-radius:8px;padding:16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+@media(max-width:500px){.solde-bar{grid-template-columns:1fr 1fr;}}
+.sb-lbl{font-size:.6rem;color:#6b7280;text-transform:uppercase;letter-spacing:1.5px;font-family:'Bricolage Grotesque',sans-serif;font-weight:600;margin-bottom:3px;}
+.sb-val{font-family:'Inconsolata',monospace;font-size:1rem;}
+.sb-main .sb-val{font-size:1.4rem;}
+.col-pos{color:#4fffb0;}.col-neg{color:#ff6b6b;}.col-amber{color:#ffd166;}.col-teal{color:#5eead4;}.col-blue{color:#93c5fd;}.col-white{color:#f5f2eb;}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;right:16px;background:var(--ink);color:#4fffb0;font-family:'Bricolage Grotesque',sans-serif;font-size:.72rem;font-weight:700;padding:7px 14px;border-radius:6px;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none;}
+
+footer{text-align:center;color:var(--muted);font-size:.65rem;padding-top:12px;font-family:'Bricolage Grotesque',sans-serif;}
+</style>
+</head>
+<body>
+
+<div id="toast">✓ Sauvegardé</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="brand">
+    <h1>Budget <em>Autonome</em></h1>
+    <p>Travailleur autonome · Québec · Intelcom</p>
+  </div>
+  <div class="header-right">
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">◀</button>
+      <span id="monthLabel">—</span>
+      <button onclick="changeMonth(1)">▶</button>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">↺ Réinitialiser</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showTab('revenus')">💰 Revenus</button>
+  <button class="tab" onclick="showTab('depenses')">🧾 Dépenses</button>
+  <button class="tab" onclick="showTab('impots')">⚡ Impôts</button>
+  <button class="tab" onclick="showTab('bilan')">📊 Bilan</button>
+</div>
+
+<!-- ══════ PAGE REVENUS ══════ -->
+<div class="page active" id="page-revenus">
+
+  <!-- Cards résumé revenus -->
+  <div class="cards">
+    <div class="card c-week">
+      <div class="c-label">Semaine en cours</div>
+      <div class="c-val" id="card-week">0 $</div>
+      <div class="c-sub" id="card-week-sub">Cette semaine</div>
+    </div>
+    <div class="card c-rev">
+      <div class="c-label">Total du mois</div>
+      <div class="c-val" id="card-month-rev">0 $</div>
+      <div class="c-sub" id="card-month-sub">Ce mois</div>
+    </div>
+    <div class="card c-rev" style="--teal:var(--green)">
+      <div class="c-label">Nb. paiements</div>
+      <div class="c-val" id="card-nb-pay" style="color:var(--ink)">0</div>
+      <div class="c-sub">Ce mois</div>
+    </div>
+    <div class="card c-rev" style="">
+      <div class="c-label">Moy. / semaine</div>
+      <div class="c-val" id="card-avg-week">0 $</div>
+      <div class="c-sub">Ce mois</div>
+    </div>
+  </div>
+
+  <!-- Formulaire ajout paiement -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-green">➕ Ajouter un paiement</span>
+    </div>
+    <div class="add-payment-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" type="date" id="payDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Montant ($)</label>
+          <input class="form-input" type="number" id="payAmount" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <button class="add-pay-btn" onclick="addPayment()">Ajouter</button>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="form-group">
+          <label class="form-label">Source (optionnel)</label>
+          <input class="form-input" type="text" id="paySource" placeholder="ex: Intelcom semaine 22" style="width:100%">
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des paiements groupés par semaine -->
+    <div class="payment-list" id="paymentList">
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:.78rem;">Aucun paiement ce mois</div>
+    </div>
+  </div>
+
+  <!-- Autres revenus -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-green">Autres sources de revenus</span>
+      <span class="panel-total" id="pt-autres" style="color:var(--green)">0 $</span>
+    </div>
+    <div id="autresRows"></div>
+    <button class="add-btn" onclick="addAutre()">＋ Ajouter une source</button>
+  </div>
+</div>
+
+<!-- ══════ PAGE DÉPENSES ══════ -->
+<div class="page" id="page-depenses">
+  <div class="cards">
+    <div class="card c-dep">
+      <div class="c-label">Total dépenses</div>
+      <div class="c-val" id="cd-dep">0 $</div>
+      <div class="c-sub">Ce mois</div>
+    </div>
+    <div class="card c-sav">
+      <div class="c-label">Épargnes & Invest.</div>
+      <div class="c-val" id="cd-sav">0 $</div>
+      <div class="c-sub">Ce mois</div>
+    </div>
+    <div class="card c-tax">
+      <div class="c-label">Réserve impôt</div>
+      <div class="c-val" id="cd-tax">0 $</div>
+      <div class="c-sub" id="cd-tax-sub">38%</div>
+    </div>
+    <div class="card c-net">
+      <div class="c-label">Solde net</div>
+      <div class="c-val" id="cd-net">0 $</div>
+      <div class="c-sub">Après tout</div>
+    </div>
+  </div>
+
+  <div class="waterfall">
+    <div class="wf-label">Répartition des revenus</div>
+    <div class="wf-bar">
+      <div class="wf-seg" id="wf-dep" style="background:var(--red)"></div>
+      <div class="wf-seg" id="wf-tax" style="background:var(--amber)"></div>
+      <div class="wf-seg" id="wf-sav" style="background:var(--teal)"></div>
+      <div class="wf-seg" id="wf-net" style="background:var(--blue)"></div>
+    </div>
+    <div class="wf-legend">
+      <div class="wf-li"><div class="wf-dot" style="background:var(--red)"></div>Dépenses</div>
+      <div class="wf-li"><div class="wf-dot" style="background:var(--amber)"></div>Impôt</div>
+      <div class="wf-li"><div class="wf-dot" style="background:var(--teal)"></div>Épargne</div>
+      <div class="wf-li"><div class="wf-dot" style="background:var(--blue)"></div>Libre</div>
+    </div>
+  </div>
+
+  <div class="tax-row">
+    <label>⚡ Taux réserve impôt</label>
+    <div class="slider-wrap">
+      <input type="range" min="20" max="55" step="1" id="taxSlider" value="38" oninput="onTaxRate(this.value)">
+      <div class="rate-val" id="rateVal">38%</div>
+    </div>
+    <div class="rate-presets">
+      <button class="rp-btn" onclick="setRate(30)">30%</button>
+      <button class="rp-btn active" onclick="setRate(38)">38%</button>
+      <button class="rp-btn" onclick="setRate(45)">45%</button>
+    </div>
+    <div class="tax-info-text" id="taxInfoTxt"></div>
+  </div>
+
+  <!-- Dépenses fixes -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-red">Dépenses fixes mensuelles</span>
+      <span class="panel-total" id="pt-dep" style="color:var(--red)">0 $</span>
+    </div>
+    <div id="depRows"></div>
+    <button class="add-btn" onclick="addDep()">＋ Ajouter une dépense</button>
+  </div>
+
+  <!-- Épargnes -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-teal">Épargnes & Investissements</span>
+      <span class="panel-total" id="pt-sav" style="color:var(--teal)">0 $</span>
+    </div>
+    <div id="savRows"></div>
+    <button class="add-btn" onclick="addSav()">＋ Ajouter un poste</button>
+  </div>
+</div>
+
+<!-- ══════ PAGE IMPÔTS ══════ -->
+<div class="page" id="page-impots">
+
+  <!-- Mode acomptes -->
+  <div class="mode-panel">
+    <div class="mode-header">
+      <h3>⚙️ Méthode de calcul des acomptes</h3>
+      <span style="font-size:.68rem;color:var(--muted)" id="mode-label-top">Estimation auto</span>
+    </div>
+    <div class="mode-body">
+      <div class="mode-col">
+        <div class="mc-lbl">Mode</div>
+        <div class="mode-btns">
+          <button class="mode-btn active" id="btn-estime" onclick="setMode('estime')">📊 Estimation auto</button>
+          <button class="mode-btn" id="btn-annee-prec" onclick="setMode('annee_prec')">📅 Année précédente</button>
+          <button class="mode-btn" id="btn-manuel" onclick="setMode('manuel')">✏️ Montant manuel</button>
+        </div>
+      </div>
+      <div class="mode-col" id="col-annee-prec" style="display:none">
+        <div class="mc-lbl">Impôt payé l'an dernier</div>
+        <div class="prev-wrap">
+          <input class="big-inp" type="number" id="prevYearInput" value="" min="0" step="100" placeholder="ex: 18 000" oninput="onPrevYear()">
+          <span>$</span>
+        </div>
+        <div class="calc-res" id="prevTrimRes">—</div>
+        <div class="calc-sub">par trimestre (÷ 4)</div>
+        <div class="calc-sub" id="prevAnnuelRes" style="margin-top:4px"></div>
+        <div class="mode-desc">Saisis le total d'impôt + cotisations de l'an dernier (avis de cotisation). Les 4 acomptes seront divisés également.</div>
+      </div>
+      <div class="mode-col" id="col-manuel" style="display:none">
+        <div class="mc-lbl">Montant / trimestre</div>
+        <div class="prev-wrap">
+          <input class="big-inp" type="number" id="manuelInput" value="5250" min="0" step="50" oninput="onManuel()">
+          <span>$ / trim.</span>
+        </div>
+        <div class="calc-res" id="manuelAnnuelRes">—</div>
+        <div class="calc-sub">total annuel</div>
+        <div class="mode-desc">Entre le montant exact de chaque versement trimestriel.</div>
+      </div>
+      <div class="mode-col" id="col-estime">
+        <div class="mc-lbl">Calcul auto</div>
+        <div class="calc-res" id="estimeTrimRes">—</div>
+        <div class="calc-sub">par trimestre</div>
+        <div class="calc-res" id="estimeAnnuelRes" style="font-size:.85rem;margin-top:6px">—</div>
+        <div class="calc-sub">total estimé</div>
+        <div class="mode-desc">Basé sur tes revenus du mois × 12. Inclut impôt QC + fédéral + RRQ + FSS + RQAP.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estimation fiscale -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-amber">Estimation fiscale annuelle</span>
+      <span style="font-size:.68rem;color:var(--muted)">Revenus × 12</span>
+    </div>
+    <div class="fiscal-grid">
+      <div class="fiscal-cell"><div class="fc-lbl">Revenu net annuel</div><div class="fc-val" id="fc-annuel">0 $</div><div class="fc-sub">Après déductions</div></div>
+      <div class="fiscal-cell"><div class="fc-lbl">Impôt QC</div><div class="fc-val" id="fc-qc">0 $</div><div class="fc-sub">Revenu Québec</div></div>
+      <div class="fiscal-cell"><div class="fc-lbl">Impôt Fédéral</div><div class="fc-val" id="fc-fed">0 $</div><div class="fc-sub">ARC</div></div>
+      <div class="fiscal-cell"><div class="fc-lbl">Cotisations</div><div class="fc-val" id="fc-cot">0 $</div><div class="fc-sub">RRQ + FSS + RQAP</div></div>
+      <div class="fiscal-cell" style="background:var(--amber-light)"><div class="fc-lbl">Total estimé</div><div class="fc-val" id="fc-total">0 $</div><div class="fc-sub">Impôt + cotisations</div></div>
+      <div class="fiscal-cell" style="background:var(--amber-light)"><div class="fc-lbl">Acompte actif / trim.</div><div class="fc-val" id="fc-trim">0 $</div><div class="fc-sub" id="fc-trim-mode">—</div></div>
+    </div>
+  </div>
+
+  <!-- Acomptes provisionnels -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-amber">Acomptes provisionnels 2025</span>
+      <span style="font-size:.68rem;color:var(--muted)" id="acompte-mode-lbl">Estimation auto</span>
+    </div>
+    <div id="acompteList"></div>
+  </div>
+</div>
+
+<!-- ══════ PAGE BILAN ══════ -->
+<div class="page" id="page-bilan">
+  <div class="cards-4">
+    <div class="card c-rev">
+      <div class="c-label">Revenus du mois</div>
+      <div class="c-val" id="cb-rev">0 $</div>
+      <div class="c-sub">Intelcom + autres</div>
+    </div>
+    <div class="card c-dep">
+      <div class="c-label">Dépenses</div>
+      <div class="c-val" id="cb-dep">0 $</div>
+      <div class="c-sub">Fixes mensuelles</div>
+    </div>
+    <div class="card c-tax">
+      <div class="c-label">Réserve impôt</div>
+      <div class="c-val" id="cb-tax">0 $</div>
+      <div class="c-sub" id="cb-tax-sub">38%</div>
+    </div>
+    <div class="card c-sav">
+      <div class="c-label">Épargnes</div>
+      <div class="c-val" id="cb-sav">0 $</div>
+      <div class="c-sub">Ce mois</div>
+    </div>
+  </div>
+
+  <div class="solde-bar">
+    <div class="sb-main">
+      <div class="sb-lbl">Solde libre mensuel</div>
+      <div class="sb-val" id="sb-net">0 $</div>
+    </div>
+    <div>
+      <div class="sb-lbl">Revenus annuels estimés</div>
+      <div class="sb-val col-white" id="sb-annuel">0 $</div>
+    </div>
+    <div>
+      <div class="sb-lbl">Réserve impôt accumulée</div>
+      <div class="sb-val col-amber" id="sb-reserve">0 $</div>
+    </div>
+    <div>
+      <div class="sb-lbl">Épargne accumulée (YTD)</div>
+      <div class="sb-val col-teal" id="sb-savytd">0 $</div>
+    </div>
+    <div>
+      <div class="sb-lbl">Taux d'épargne</div>
+      <div class="sb-val col-blue" id="sb-savrate">0%</div>
+    </div>
+    <div>
+      <div class="sb-lbl">Taux réserve impôt</div>
+      <div class="sb-val col-amber" id="sb-taxrate">38%</div>
+    </div>
+  </div>
+
+  <!-- Résumé paiements par semaine (toutes semaines du mois) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title t-green">Paiements par semaine — <span id="bilan-month-lbl"></span></span>
+    </div>
+    <div id="bilanWeeks"></div>
+  </div>
+</div>
+
+<footer>Estimations à titre indicatif · Consultez un comptable · Budget Travailleur Autonome QC</footer>
+
+<script>
+// ═══════════════════════════════
+// STATE
+// ═══════════════════════════════
+const MONTHS=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const now=new Date();
+let curMonth=now.getMonth(), curYear=now.getFullYear();
+let taxRate=38;
+let acomptesPaid=[false,false,false,false];
+let acompteMode='estime';
+let prevYearTotal=0, manuelTrim=5250;
+let acomptesCustom=[null,null,null,null];
+
+// payments: [{id, date:'YYYY-MM-DD', amount, source}]
+let payments=[];
+// autres revenus fixes: [{name, amount}]
+let autres=[];
+// dépenses: [{name, amount}]
+let depenses=[];
+// épargnes: [{name, amount, type}]
+let epargnes=[];
+
+const DEP_COL=['#b83232','#d94f4f','#e87878','#f0a0a0','#c0392b','#e67e22','#f39c12','#922b21'];
+const SAV_COL=['#1a7a6e','#1e4fa0','#7b5ea7','#2196a0','#0d6b61'];
+const SAV_CYCLE=['epargne','invest','retraite'];
+
+// ═══════════════════════════════
+// STORAGE
+// ═══════════════════════════════
+const SK='budget_v2';
+function save(){
+  try{
+    localStorage.setItem(SK,JSON.stringify({
+      payments,autres,depenses,epargnes,
+      taxRate,acomptesPaid,acompteMode,
+      prevYearTotal,manuelTrim,acomptesCustom,
+      curMonth,curYear
+    }));
+    showToast();
+  }catch(e){}
+}
+function load(){
+  try{
+    const r=localStorage.getItem(SK);
+    if(!r)return false;
+    const s=JSON.parse(r);
+    payments=s.payments||[];
+    autres=s.autres||defaultAutres();
+    depenses=s.depenses||defaultDep();
+    epargnes=s.epargnes||defaultSav();
+    taxRate=s.taxRate??38;
+    acomptesPaid=s.acomptesPaid||[false,false,false,false];
+    acompteMode=s.acompteMode||'estime';
+    prevYearTotal=s.prevYearTotal||0;
+    manuelTrim=s.manuelTrim||5250;
+    acomptesCustom=s.acomptesCustom||[null,null,null,null];
+    curMonth=s.curMonth??now.getMonth();
+    curYear=s.curYear??now.getFullYear();
+    return true;
+  }catch(e){return false;}
+}
+function showToast(){
+  const t=document.getElementById('toast');
+  t.style.opacity='1';
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.style.opacity='0',1600);
+}
+function resetAll(){
+  if(!confirm('Effacer toutes les données?'))return;
+  localStorage.removeItem(SK);
+  payments=[];autres=defaultAutres();depenses=defaultDep();epargnes=defaultSav();
+  taxRate=38;acomptesPaid=[false,false,false,false];
+  acompteMode='estime';prevYearTotal=0;manuelTrim=5250;acomptesCustom=[null,null,null,null];
+  curMonth=now.getMonth();curYear=now.getFullYear();
+  applyMode();render();
+}
+
+// ═══════════════════════════════
+// DEFAULTS
+// ═══════════════════════════════
+function defaultDep(){
+  return[
+    {name:'Loyer',amount:1350},{name:'Épicerie',amount:600},
+    {name:'Véhicule (essence)',amount:320},{name:'Assurance auto',amount:180},
+    {name:'Téléphone',amount:75},{name:'Internet',amount:60},
+    {name:'Électricité',amount:110},{name:'Divers / loisirs',amount:200}
+  ];
+}
+function defaultSav(){
+  return[
+    {name:"Fonds d'urgence",amount:200,type:'epargne'},
+    {name:'CÉLIAPP (immobilier)',amount:250,type:'epargne'},
+    {name:'CELI (investissement)',amount:150,type:'invest'},
+    {name:'REER',amount:100,type:'retraite'}
+  ];
+}
+function defaultAutres(){return[];}
+
+// ═══════════════════════════════
+// TABS
+// ═══════════════════════════════
+function showTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['revenus','depenses','impots','bilan'];
+    t.classList.toggle('active',names[i]===name);
+  });
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='bilan')renderBilan();
+}
+
+// ═══════════════════════════════
+// MONTH NAV
+// ═══════════════════════════════
+function changeMonth(d){
+  curMonth+=d;
+  if(curMonth>11){curMonth=0;curYear++;}
+  if(curMonth<0){curMonth=11;curYear--;}
+  save();render();
+}
+function updateMonthLabel(){
+  document.getElementById('monthLabel').textContent=`${MONTHS[curMonth]} ${curYear}`;
+  document.getElementById('bilan-month-lbl').textContent=`${MONTHS[curMonth]} ${curYear}`;
+}
+
+// ═══════════════════════════════
+// PAYMENTS
+// ═══════════════════════════════
+function addPayment(){
+  const date=document.getElementById('payDate').value;
+  const amount=parseFloat(document.getElementById('payAmount').value)||0;
+  const source=document.getElementById('paySource').value.trim()||'Intelcom';
+  if(!date||amount<=0){alert('Saisis une date et un montant valide.');return;}
+  payments.push({id:Date.now(),date,amount,source});
+  document.getElementById('payAmount').value='';
+  document.getElementById('paySource').value='';
+  save();renderPayments();updateSummary();
+}
+
+function deletePayment(id){
+  payments=payments.filter(p=>p.id!==id);
+  save();renderPayments();updateSummary();
+}
+
+// Filtrer paiements du mois courant
+function monthPayments(){
+  const prefix=`${curYear}-${String(curMonth+1).padStart(2,'0')}`;
+  return payments.filter(p=>p.date.startsWith(prefix)).sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+// Numéro de semaine ISO dans le mois (1 = premiers jours)
+function weekOfMonth(dateStr){
+  const d=new Date(dateStr+'T12:00:00');
+  // Semaine basée sur le numéro de semaine ISO moins la semaine du 1er du mois + 1
+  const firstDay=new Date(d.getFullYear(),d.getMonth(),1);
+  const dayOfMonth=d.getDate();
+  return Math.ceil(dayOfMonth/7);
+}
+
+function getWeekLabel(dateStr){
+  const wom=weekOfMonth(dateStr);
+  const d=new Date(dateStr+'T12:00:00');
+  // Trouver début/fin de cette "semaine du mois"
+  const start=(wom-1)*7+1;
+  const end=Math.min(wom*7, new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
+  const mAbbr=MONTHS[d.getMonth()].substring(0,3);
+  return `Semaine ${wom} — ${start} au ${end} ${mAbbr}`;
+}
+
+function renderPayments(){
+  const mp=monthPayments();
+  const list=document.getElementById('paymentList');
+  if(mp.length===0){
+    list.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:.78rem;">Aucun paiement ce mois — ajoute ton premier versement ↑</div>';
+    return;
+  }
+  // Grouper par semaine
+  const groups={};
+  mp.forEach(p=>{
+    const wk=weekOfMonth(p.date);
+    if(!groups[wk])groups[wk]=[];
+    groups[wk].push(p);
+  });
+  list.innerHTML='';
+  Object.keys(groups).sort((a,b)=>+a-+b).forEach(wk=>{
+    const rows=groups[wk];
+    const total=rows.reduce((s,r)=>s+r.amount,0);
+    const label=getWeekLabel(rows[0].date);
+    // Header semaine
+    const hdr=document.createElement('div');
+    hdr.className='week-group-header';
+    hdr.innerHTML=`<span class="wgh-label">${label}</span><span class="wgh-total">${fmt(total)}</span>`;
+    list.appendChild(hdr);
+    rows.forEach(p=>{
+      const row=document.createElement('div');
+      row.className='payment-row';
+      const d=new Date(p.date+'T12:00:00');
+      const dayLabel=`${d.getDate()} ${MONTHS[d.getMonth()].substring(0,3)} ${d.getFullYear()}`;
+      row.innerHTML=`
+        <span class="pay-week-badge">S${wk}</span>
+        <span class="pay-date">${dayLabel}</span>
+        <span class="pay-source">${p.source}</span>
+        <span class="pay-amount">${fmt(p.amount)}</span>
+        <button class="pay-del" onclick="deletePayment(${p.id})">✕</button>
+      `;
+      list.appendChild(row);
+    });
+  });
+}
+
+// ═══════════════════════════════
+// AUTRES REVENUS FIXES
+// ═══════════════════════════════
+function renderAutres(){
+  const el=document.getElementById('autresRows');
+  el.innerHTML='';
+  autres.forEach((r,i)=>{
+    const div=document.createElement('div');
+    div.className='budget-row';
+    div.innerHTML=`
+      <div class="row-name-wrap">
+        <div class="row-dot" style="background:#2e9c5a"></div>
+        <input class="name-input" value="${r.name}" onchange="autres[${i}].name=this.value;save();">
+      </div>
+      <input class="amt-input" type="number" value="${r.amount}" min="0" step="10" onchange="autres[${i}].amount=+this.value;save();updateSummary();">
+      <button class="del-btn" onclick="autres.splice(${i},1);save();renderAutres();updateSummary();">✕</button>`;
+    el.appendChild(div);
+  });
+  document.getElementById('pt-autres').textContent=fmt(autres.reduce((s,r)=>s+r.amount,0));
+}
+function addAutre(){autres.push({name:'Autre revenu',amount:0});save();renderAutres();}
+
+// ═══════════════════════════════
+// DÉPENSES
+// ═══════════════════════════════
+function renderDep(){
+  const el=document.getElementById('depRows');
+  el.innerHTML='';
+  depenses.forEach((r,i)=>{
+    const color=DEP_COL[i%DEP_COL.length];
+    const div=document.createElement('div');
+    div.className='budget-row';
+    div.innerHTML=`
+      <div class="row-name-wrap">
+        <div class="row-dot" style="background:${color}"></div>
+        <input class="name-input" value="${r.name}" onchange="depenses[${i}].name=this.value;save();">
+      </div>
+      <input class="amt-input" type="number" value="${r.amount}" min="0" step="10" onchange="depenses[${i}].amount=+this.value;save();updateSummary();">
+      <button class="del-btn" onclick="depenses.splice(${i},1);save();renderDep();updateSummary();">✕</button>`;
+    el.appendChild(div);
+  });
+  document.getElementById('pt-dep').textContent=fmt(depenses.reduce((s,r)=>s+r.amount,0));
+}
+function addDep(){depenses.push({name:'Nouvelle dépense',amount:0});save();renderDep();}
+
+// ═══════════════════════════════
+// ÉPARGNES
+// ═══════════════════════════════
+function renderSav(){
+  const el=document.getElementById('savRows');
+  el.innerHTML='';
+  epargnes.forEach((r,i)=>{
+    const color=SAV_COL[i%SAV_COL.length];
+    const tc=r.type==='invest'?'t-invest':r.type==='retraite'?'t-retraite':'t-epargne';
+    const div=document.createElement('div');
+    div.className='budget-row';
+    div.innerHTML=`
+      <div class="row-name-wrap">
+        <div class="row-dot" style="background:${color}"></div>
+        <input class="name-input" value="${r.name}" onchange="epargnes[${i}].name=this.value;save();">
+        <span class="subcat-tag ${tc}" onclick="cycleSavType(${i})" style="cursor:pointer">${r.type}</span>
+      </div>
+      <input class="amt-input" type="number" value="${r.amount}" min="0" step="10" onchange="epargnes[${i}].amount=+this.value;save();updateSummary();">
+      <button class="del-btn" onclick="epargnes.splice(${i},1);save();renderSav();updateSummary();">✕</button>`;
+    el.appendChild(div);
+  });
+  document.getElementById('pt-sav').textContent=fmt(epargnes.reduce((s,r)=>s+r.amount,0));
+}
+function cycleSavType(i){
+  epargnes[i].type=SAV_CYCLE[(SAV_CYCLE.indexOf(epargnes[i].type)+1)%3];
+  save();renderSav();
+}
+function addSav(){epargnes.push({name:'Nouveau poste',amount:0,type:'epargne'});save();renderSav();}
+
+// ═══════════════════════════════
+// MATH
+// ═══════════════════════════════
+function fmt(n){return Math.round(n).toLocaleString('fr-CA',{style:'currency',currency:'CAD',maximumFractionDigits:0});}
+function fmtDec(n){return n.toLocaleString('fr-CA',{style:'currency',currency:'CAD',minimumFractionDigits:2,maximumFractionDigits:2});}
+function sumArr(arr,k='amount'){return arr.reduce((s,r)=>s+(r[k]||0),0);}
+
+function totalRevMois(){
+  const mp=monthPayments();
+  const payTotal=mp.reduce((s,p)=>s+p.amount,0);
+  const autreTotal=sumArr(autres);
+  return payTotal+autreTotal;
+}
+function totalDepMois(){return sumArr(depenses);}
+function totalSavMois(){return sumArr(epargnes);}
+
+function estimerQC(net){
+  if(net<=0)return 0;let t=0,prev=0;
+  for(const[lim,rate]of[[17183,.14],[34385,.19],[51780,.24],[103545,.2575],[Infinity,.2575]]){if(net<=prev)break;t+=(Math.min(net,lim)-prev)*rate;prev=lim;}
+  return Math.round(t);
+}
+function estimerFed(net){
+  if(net<=0)return 0;let t=0,prev=0;
+  for(const[lim,rate]of[[55867,.15],[111733,.205],[154906,.26],[220000,.29],[Infinity,.33]]){if(net<=prev)break;t+=(Math.min(net,lim)-prev)*rate;prev=lim;}
+  return Math.max(0,Math.round(t-15705*.15));
+}
+function estimerCot(brut){return Math.round(Math.min(brut*.1175,7735)+brut*.0165+brut*.00591);}
+
+function getTrim(){
+  if(acompteMode==='annee_prec')return prevYearTotal>0?Math.round(prevYearTotal/4):0;
+  if(acompteMode==='manuel')return manuelTrim;
+  const rev=totalRevMois();
+  const annuel=rev*12,net=Math.max(0,annuel-6000);
+  return Math.round((estimerQC(net)+estimerFed(net)+estimerCot(annuel))/4);
+}
+
+// ═══════════════════════════════
+// UPDATE SUMMARY
+// ═══════════════════════════════
+function updateSummary(){
+  const rev=totalRevMois();
+  const dep=totalDepMois();
+  const sav=totalSavMois();
+  const taxAmt=Math.round(rev*taxRate/100);
+  const net=rev-dep-sav-taxAmt;
+
+  // Page Revenus
+  const mp=monthPayments();
+  const payTotal=mp.reduce((s,p)=>s+p.amount,0);
+  // Semaine courante
+  const todayStr=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const todayWk=weekOfMonth(todayStr);
+  const weekPay=curYear===now.getFullYear()&&curMonth===now.getMonth()
+    ?mp.filter(p=>weekOfMonth(p.date)===todayWk).reduce((s,p)=>s+p.amount,0)
+    :payTotal;
+  document.getElementById('card-week').textContent=fmt(weekPay);
+  document.getElementById('card-week-sub').textContent=curYear===now.getFullYear()&&curMonth===now.getMonth()?`Semaine ${todayWk}`:'Total mois';
+  document.getElementById('card-month-rev').textContent=fmt(rev);
+  document.getElementById('card-month-sub').textContent=`${mp.length} paiement(s) + autres`;
+  document.getElementById('card-nb-pay').textContent=mp.length;
+  const weeks=mp.length>0?Math.max(...mp.map(p=>weekOfMonth(p.date))):1;
+  document.getElementById('card-avg-week').textContent=fmt(payTotal/(weeks||1));
+
+  // Page Dépenses
+  document.getElementById('cd-dep').textContent=fmt(dep);
+  document.getElementById('cd-sav').textContent=fmt(sav);
+  document.getElementById('cd-tax').textContent=fmt(taxAmt);
+  document.getElementById('cd-tax-sub').textContent=`${taxRate}% des revenus`;
+  const cdNet=document.getElementById('cd-net');
+  cdNet.textContent=fmt(net);cdNet.style.color=net>=0?'var(--blue)':'var(--red)';
+  document.getElementById('taxInfoTxt').textContent=`= ${fmt(taxAmt)} à mettre de côté ce mois`;
+
+  // Waterfall
+  if(rev>0){
+    const dw=Math.min(100,dep/rev*100),tw=Math.min(100,taxAmt/rev*100),sw=Math.min(100,sav/rev*100),nw=Math.max(0,100-dw-tw-sw);
+    document.getElementById('wf-dep').style.width=dw+'%';
+    document.getElementById('wf-tax').style.width=tw+'%';
+    document.getElementById('wf-sav').style.width=sw+'%';
+    document.getElementById('wf-net').style.width=nw+'%';
+  }
+
+  // Fiscal
+  const annuel=rev*12,netImp=Math.max(0,annuel-6000);
+  const qc=estimerQC(netImp),fed=estimerFed(netImp),cot=estimerCot(annuel),total=qc+fed+cot;
+  const trim=Math.round(total/4);
+  document.getElementById('fc-annuel').textContent=fmt(netImp);
+  document.getElementById('fc-qc').textContent=fmt(qc);
+  document.getElementById('fc-fed').textContent=fmt(fed);
+  document.getElementById('fc-cot').textContent=fmt(cot);
+  document.getElementById('fc-total').textContent=fmt(total);
+  const activeTrim=getTrim();
+  document.getElementById('fc-trim').textContent=fmt(activeTrim);
+  const mLabels={estime:'Estimation auto',annee_prec:'Année précédente',manuel:'Montant manuel'};
+  document.getElementById('fc-trim-mode').textContent=mLabels[acompteMode];
+  document.getElementById('acompte-mode-lbl').textContent=mLabels[acompteMode];
+  document.getElementById('mode-label-top').textContent=mLabels[acompteMode];
+  document.getElementById('estimeTrimRes').textContent=fmt(trim);
+  document.getElementById('estimeAnnuelRes').textContent=fmt(total);
+
+  // Bilan cards
+  document.getElementById('cb-rev').textContent=fmt(rev);
+  document.getElementById('cb-dep').textContent=fmt(dep);
+  document.getElementById('cb-tax').textContent=fmt(taxAmt);
+  document.getElementById('cb-tax-sub').textContent=`${taxRate}% des revenus`;
+  document.getElementById('cb-sav').textContent=fmt(sav);
+  const sbNet=document.getElementById('sb-net');
+  sbNet.textContent=fmt(net);sbNet.className='sb-val '+(net>=0?'col-pos':'col-neg');
+  document.getElementById('sb-annuel').textContent=fmt(annuel);
+  document.getElementById('sb-reserve').textContent=fmt(taxAmt*(curMonth+1));
+  document.getElementById('sb-savytd').textContent=fmt(sav*(curMonth+1));
+  document.getElementById('sb-savrate').textContent=rev>0?Math.round(sav/rev*100)+'%':'0%';
+  document.getElementById('sb-taxrate').textContent=taxRate+'%';
+
+  renderAcomptes();
+}
+
+// ═══════════════════════════════
+// ACOMPTES
+// ═══════════════════════════════
+const ACOMPTES=[
+  {label:'1er versement',date:'15 mars 2025',    d:new Date(2025,2,15)},
+  {label:'2e versement', date:'15 juin 2025',    d:new Date(2025,5,15)},
+  {label:'3e versement', date:'15 septembre 2025',d:new Date(2025,8,15)},
+  {label:'4e versement', date:'15 décembre 2025',d:new Date(2025,11,15)},
+];
+function renderAcomptes(){
+  const baseTrim=getTrim();
+  const today=new Date();
+  const list=document.getElementById('acompteList');
+  list.innerHTML='';
+  let totalAc=0;
+  ACOMPTES.forEach((a,i)=>{
+    const amt=acomptesCustom[i]!==null?acomptesCustom[i]:baseTrim;
+    totalAc+=amt;
+    const locked=acomptesCustom[i]!==null;
+    let sc,sl;
+    if(acomptesPaid[i]){sc='sb-paid';sl='Payé ✓';}
+    else if(a.d<today){sc='sb-due';sl='En retard';}
+    else{const diff=Math.ceil((a.d-today)/86400000);sc=diff<=30?'sb-soon':'sb-fut';sl=diff<=30?`Dans ${diff}j`:'À venir';}
+    const row=document.createElement('div');
+    row.className='ac-row';
+    row.innerHTML=`
+      <div class="ac-info"><div class="ac-name">${a.label}</div><div class="ac-date">${a.date}</div></div>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <input class="ac-inp" type="number" id="ac-${i}" value="${amt}" min="0" step="50" ${locked?'':'disabled'} onchange="setAcCustom(${i},+this.value)">
+        <span class="ac-lock ${locked?'locked':''}" onclick="toggleAcLock(${i})" title="${locked?'Réinitialiser':'Personnaliser'}">${locked?'🔒':'🔓'}</span>
+      </div>
+      <span class="sb ${sc}">${sl}</span>
+      <button class="mark-btn ${acomptesPaid[i]?'marked':''}" onclick="togglePaid(${i})">${acomptesPaid[i]?'✓ Payé':'Marquer'}</button>`;
+    list.appendChild(row);
+  });
+  const tot=document.createElement('div');
+  tot.className='ac-total';
+  tot.innerHTML=`<span class="ac-total-lbl">Total 4 versements</span><span class="ac-total-val">${fmt(totalAc)}</span>`;
+  list.appendChild(tot);
+}
+function toggleAcLock(i){acomptesCustom[i]=acomptesCustom[i]!==null?null:getTrim();save();renderAcomptes();}
+function setAcCustom(i,v){acomptesCustom[i]=v;save();}
+function togglePaid(i){acomptesPaid[i]=!acomptesPaid[i];save();renderAcomptes();}
+
+// ═══════════════════════════════
+// TAX RATE
+// ═══════════════════════════════
+function onTaxRate(v){
+  taxRate=parseInt(v);
+  document.getElementById('rateVal').textContent=taxRate+'%';
+  document.querySelectorAll('.rp-btn').forEach(b=>b.classList.remove('active'));
+  save();updateSummary();
+}
+function setRate(v){
+  taxRate=v;
+  document.getElementById('taxSlider').value=v;
+  document.getElementById('rateVal').textContent=v+'%';
+  document.querySelectorAll('.rp-btn').forEach(b=>b.classList.toggle('active',parseInt(b.textContent)===v));
+  save();updateSummary();
+}
+
+// ═══════════════════════════════
+// ACOMPTE MODE
+// ═══════════════════════════════
+function setMode(mode){
+  acompteMode=mode;
+  acomptesCustom=[null,null,null,null];
+  ['estime','annee-prec','manuel'].forEach(m=>document.getElementById('btn-'+m).classList.remove('active'));
+  document.getElementById('btn-'+mode.replace('_','-')).classList.add('active');
+  document.getElementById('col-estime').style.display=mode==='estime'?'':'none';
+  document.getElementById('col-annee-prec').style.display=mode==='annee_prec'?'':'none';
+  document.getElementById('col-manuel').style.display=mode==='manuel'?'':'none';
+  save();updateSummary();
+}
+function onPrevYear(){
+  prevYearTotal=parseFloat(document.getElementById('prevYearInput').value)||0;
+  const trim=prevYearTotal>0?Math.round(prevYearTotal/4):0;
+  document.getElementById('prevTrimRes').textContent=trim>0?fmt(trim):'—';
+  document.getElementById('prevAnnuelRes').textContent=prevYearTotal>0?`Total: ${fmt(prevYearTotal)}`:'';
+  acomptesCustom=[null,null,null,null];
+  save();updateSummary();
+}
+function onManuel(){
+  manuelTrim=parseFloat(document.getElementById('manuelInput').value)||0;
+  document.getElementById('manuelAnnuelRes').textContent=manuelTrim>0?fmt(manuelTrim*4):'—';
+  acomptesCustom=[null,null,null,null];
+  save();updateSummary();
+}
+function applyMode(){
+  document.getElementById('taxSlider').value=taxRate;
+  document.getElementById('rateVal').textContent=taxRate+'%';
+  document.querySelectorAll('.rp-btn').forEach(b=>b.classList.toggle('active',parseInt(b.textContent)===taxRate));
+  ['estime','annee-prec','manuel'].forEach(m=>document.getElementById('btn-'+m).classList.remove('active'));
+  document.getElementById('btn-'+acompteMode.replace('_','-')).classList.add('active');
+  document.getElementById('col-estime').style.display=acompteMode==='estime'?'':'none';
+  document.getElementById('col-annee-prec').style.display=acompteMode==='annee_prec'?'':'none';
+  document.getElementById('col-manuel').style.display=acompteMode==='manuel'?'':'none';
+  if(prevYearTotal>0){document.getElementById('prevYearInput').value=prevYearTotal;onPrevYear();}
+  if(manuelTrim>0){document.getElementById('manuelInput').value=manuelTrim;document.getElementById('manuelAnnuelRes').textContent=fmt(manuelTrim*4);}
+}
+
+// ═══════════════════════════════
+// BILAN PAGE
+// ═══════════════════════════════
+function renderBilan(){
+  const mp=monthPayments();
+  const el=document.getElementById('bilanWeeks');
+  el.innerHTML='';
+  if(mp.length===0){
+    el.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted);font-size:.78rem;">Aucun paiement ce mois</div>';
+    return;
+  }
+  const groups={};
+  mp.forEach(p=>{const wk=weekOfMonth(p.date);if(!groups[wk])groups[wk]=[];groups[wk].push(p);});
+  Object.keys(groups).sort((a,b)=>+a-+b).forEach(wk=>{
+    const rows=groups[wk];
+    const total=rows.reduce((s,r)=>s+r.amount,0);
+    const label=getWeekLabel(rows[0].date);
+    const hdr=document.createElement('div');
+    hdr.className='week-group-header';
+    hdr.innerHTML=`<span class="wgh-label">${label}</span><span class="wgh-total">${fmt(total)}</span>`;
+    el.appendChild(hdr);
+    rows.forEach(p=>{
+      const d=new Date(p.date+'T12:00:00');
+      const row=document.createElement('div');
+      row.className='payment-row';
+      row.innerHTML=`<span class="pay-week-badge">S${wk}</span><span class="pay-date">${d.getDate()} ${MONTHS[d.getMonth()].substring(0,3)}</span><span class="pay-source">${p.source}</span><span class="pay-amount">${fmt(p.amount)}</span>`;
+      el.appendChild(row);
+    });
+  });
+}
+
+// ═══════════════════════════════
+// INIT
+// ═══════════════════════════════
+// Remettre date d'aujourd'hui dans le champ
+document.getElementById('payDate').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+const loaded=load();
+if(!loaded){
+  autres=defaultAutres();
+  depenses=defaultDep();
+  epargnes=defaultSav();
+}
+
+function render(){
+  updateMonthLabel();
+  renderPayments();
+  renderAutres();
+  renderDep();
+  renderSav();
+  applyMode();
+  updateSummary();
+}
+
+// Service Worker
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+}
+
+render();
+if(loaded)showToast();
+</script>
+</body>
+</html>
